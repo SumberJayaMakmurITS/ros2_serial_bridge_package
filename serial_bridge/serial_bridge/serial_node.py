@@ -8,7 +8,7 @@ class SerialWriter(Node):
     def __init__(self):
         super().__init__('serial_writer')
 
-        self.ser = serial.Serial('/dev/ttyUSB0', 115200, timeout=0.1)
+        self.ser = serial.Serial('/dev/ttyACM0', 115200, timeout=0.1)
 
         self.publisher = self.create_publisher(
             String,
