@@ -8,8 +8,8 @@ class SerialWriter(Node):
     def __init__(self):
         super().__init__('serial_writer')
 
-        self.ser = serial.Serial('/dev/ttyACM0', 115200, timeout=0.1)
-
+        self.ser = serial.Serial('/dev/ttyUSB0', 9600, timeout=0.1)
+        self.v = 1600
         self.publisher = self.create_publisher(
             String,
             '/receive_serial',
@@ -25,9 +25,25 @@ class SerialWriter(Node):
 
         self.thread = threading.Thread(target=self.receive, daemon=True)
         self.thread.start()
-
+    
     def send_data(self, msg):
-        self.ser.write((msg.data + '\n').encode('utf-8'))
+        if msg.data=="START":
+            d=min(1800,self.v)
+            if self.v<1800:
+                self.v+=1
+            values = [d, d, d, d, d, d]
+            command = "M " + " ".join(map(str, values)) + "\n"
+            self.ser.write(command.encode())
+        elif msg.data=="STOP":
+            d=self.v
+            if self.v!=1500:
+                self.v-=1
+            values = [d, d, d, d, d, d]
+            command = "M " + " ".join(map(str, values)) + "\n"
+            self.ser.write(command.encode())
+        elif msg.data=="KILL":
+            self.v=1500
+            self.ser.write(b'M 1500 1500 1500 1500 1500 1500\n')
         self.get_logger().info(f'Sent: {msg.data}')
 
     def receive(self):
